@@ -58,6 +58,14 @@ Changes apply the next time the server or game starts. A potion or imbuement tha
 | `Exclude` | (empty) | Comma-separated buff or imbuement (weapon coating) names to leave unchanged |
 | `DumpBuffs` | false | Writes every timed buff (name, ID, duration) to `BepInEx/config/PotionDuration/buffs.csv`, to find buff names |
 
+### Player settings
+These only matter on a player's game; the server ignores them. Durations always follow the server.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `FixTooltips` | true | Rewrites the potion, elixir and imbuement tooltips to show the new time. Set to `false` to keep the base game's "60 minutes" |
+| `FixImbuementIcon` | true | Shows the imbuement (weapon coating) icon's timer above 60 minutes. This checks the buff bar while you play; set to `false` to turn it off completely (the icon then shows no timer until 60 minutes are left) |
+
 ## Good to know
 - Only one elixir can be active at a time, as in the base game.
 - Players with the mod see their own setting in the tooltips on every server they join, including servers without the mod.

@@ -29,6 +29,8 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<int> ImbuementMinutes;
     internal static ConfigEntry<string> Include;
     internal static ConfigEntry<string> Exclude;
+    internal static ConfigEntry<bool> FixTooltips;
+    internal static ConfigEntry<bool> FixImbuementIcon;
     internal static bool IsServer;
 
     Harmony _harmony;
@@ -54,6 +56,12 @@ public class Plugin : BasePlugin
         Exclude = Config.Bind("Selection", "Exclude", "", "Comma-separated buff or imbuement (weapon coating) names to leave unchanged.");
         DumpBuffs = Config.Bind("Discovery", "DumpBuffs", false,
             "Write every timed buff (name, ID, duration) to BepInEx/config/PotionDuration/buffs.csv at start, to find buff names.");
+        FixTooltips = Config.Bind("Player", "FixTooltips", true,
+            "Players only: rewrite the potion, elixir and imbuement tooltips to show the new duration (set once when you join a server).\n" +
+            "Set to false to keep the base game's tooltips (\"60 minutes\"). The durations themselves always follow the server.");
+        FixImbuementIcon = Config.Bind("Player", "FixImbuementIcon", true,
+            "Players only: show the imbuement (weapon coating) icon's timer above 60 minutes (the base game's icon shows none then).\n" +
+            "This checks the buff bar while you play. Set to false to turn it off completely; the coating itself still lasts as long.");
 
         // Server: change the buffs themselves. Client: change its own copy of the prefabs, which the item tooltips read.
         var isServer = IsServer = Paths.ProcessName.Equals("VRisingServer", StringComparison.OrdinalIgnoreCase);
@@ -61,12 +69,16 @@ public class Plugin : BasePlugin
         else
         {
             AddComponent<ClientWorldWatcher>();
-            AddComponent<ImbuementIconFixer>();
-            _harmony = Harmony.CreateAndPatchAll(typeof(CoatingServerTimePatch), MyPluginInfo.PLUGIN_GUID);
+            if (Enabled.Value && FixImbuementIcon.Value)
+            {
+                AddComponent<ImbuementIconFixer>();
+                _harmony = Harmony.CreateAndPatchAll(typeof(CoatingServerTimePatch), MyPluginInfo.PLUGIN_GUID);
+            }
         }
         Log.LogInfo($"{MyPluginInfo.PLUGIN_NAME} {MyPluginInfo.PLUGIN_VERSION} loaded on {(isServer ? "server" : "client")} " +
             $"(Enabled={Enabled.Value}, PotionMinutes={PotionMinutes.Value}, ElixirMinutes={ElixirMinutes.Value}, " +
-            $"ImbuementMinutes={ImbuementMinutes.Value}, DumpBuffs={DumpBuffs.Value})");
+            $"ImbuementMinutes={ImbuementMinutes.Value}, DumpBuffs={DumpBuffs.Value}" +
+            (isServer ? ")" : $", FixTooltips={FixTooltips.Value}, FixImbuementIcon={FixImbuementIcon.Value})"));
     }
 
     public override bool Unload()
@@ -85,7 +97,8 @@ public class Plugin : BasePlugin
             var changed = DurationPatcher.Apply(world);
             if (!IsServer)
             {
-                TooltipPatcher.Apply(world, changed);
+                if (FixTooltips.Value) TooltipPatcher.Apply(world, changed);
+                else Logger.LogInfo("Tooltips left as in the base game (FixTooltips = false)");
                 ImbuementIconFixer.ClientWorld = world;
             }
         }
